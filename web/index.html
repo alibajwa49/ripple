@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripple</title>
+<style>
+:root{--ink:#1d2433;--soft:#5b6475;--line:#d9dee7;--bg:#f5f6f9;--card:#fff;--blue:#2348c7;--blue-bg:#e9eefc;--amber:#8a4b00;--amber-bg:#fff1dc;--green:#17663a;--green-bg:#e4f5ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0}
+header p,.soft{color:var(--soft);margin:0;font-size:14px}
+main{display:grid;grid-template-columns:220px minmax(0,1fr) 400px;gap:20px;padding:20px 24px;max-width:1400px;margin:auto;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #9db3f5;outline-offset:1px}
+.main{background:var(--blue);border-color:var(--blue);color:#fff}
+#list{list-style:none;margin:0;padding:8px}
+#list button{display:flex;gap:8px;justify-content:space-between;width:100%;border-color:transparent;text-align:left}
+#list [aria-current=true]{background:var(--blue-bg);color:var(--blue);font-weight:600}
+.moved{background:var(--amber-bg)!important;color:var(--amber)!important}
+.essay{font-size:17px;line-height:1.85}
+mark{color:inherit;background:none;border-bottom:3px solid;padding-bottom:1px}
+.claim{border-color:#7c5cd6}.quote{border-color:#2f7de1}.paraphrase{border-color:#12958a}.effect{border-color:#d97a12}.link{border-color:#c2457d}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0 0;font-size:14px;color:var(--soft)}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row p{grid-column:1/-1}
+.step{display:flex;align-items:center;gap:8px}.step button{width:36px;padding:4px 0}
+.num{min-width:44px;text-align:center;font-weight:600}
+.option{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
+.option ul{margin:8px 0;padding-left:20px;font-size:15px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:14px;margin-top:6px}
+.option p,.row p{margin:4px 0 0}
+.good{background:var(--green-bg);color:var(--green)}.warn{background:var(--amber-bg);color:var(--amber)}
+#error:not(:empty){margin-bottom:12px;padding:8px 12px;border-radius:8px;background:var(--amber-bg);color:var(--amber)}
+#title{scroll-margin-bottom:120px}
+@media(max-width:1050px){main{grid-template-columns:1fr}#list{display:flex;flex-wrap:wrap}}
+@media(max-width:600px){header>div:last-child{display:grid;gap:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Ripple</h1><p id="question"></p></div>
+  <div><button id="undo">Undo last change</button> <button id="reset">Start again</button></div>
+</header>
+<main>
+  <nav class="card" style="padding:0" aria-label="Students"><ul id="list"></ul></nav>
+  <section class="card" aria-live="polite"><h2 id="name"></h2><div class="essay" id="essay"></div>
+    <div class="legend"><mark class="claim">Claim</mark><mark class="quote">Quote</mark><mark class="paraphrase">Reference to the play</mark><mark class="effect">Explains effect</mark><mark class="link">Link to question</mark></div>
+    <div id="rows" style="margin-top:18px"></div></section>
+  <section class="card" aria-live="polite"><div id="error" role="alert" tabindex="-1"></div><div id="panel"></div></section>
+</main>
+<script>
+let cls, student, pending = null, busy = false;
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);          // strings become text, never HTML
+  return n;
+}
+async function api(path, body) {
+  const r = await fetch("/api/" + path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
+    .catch(() => { throw new Error("Can't reach Ripple. Check that it's still running, then try again."); });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.error === "string" ? data.error : "Something went wrong");
+  return data;
+}
+const nameOf = id => cls.scripts.find(s => s.id === id).name;
+const total = s => Object.values(s.marks).reduce((a, b) => a + b, 0);
+
+// Every action goes through here. `focus` lists where the keyboard should go next, best first.
+async function run(work, ...focus) {
+  if (busy) return;           // one thing at a time, so a double-click can't act twice
+  busy = true;
+  let problem = "";
+  try { await work(); } catch (e) { problem = await explain(e); }
+  busy = false;
+  draw();
+  $("error").textContent = problem;
+  (problem ? $("error") : focus.map($).find(n => n && !n.disabled))?.focus();
+}
+// If the class changed somewhere else, show the latest version instead of leaving an old page up.
+async function explain(error) {
+  const latest = await api("class").catch(() => cls);
+  if (!cls || latest.version === cls.version) return error.message;
+  cls = latest; pending = null;
+  return "The class was changed in another tab, or Ripple was restarted. This is the latest version, so check it and try again.";
+}
+function draw() {
+  if (!cls) return;
+  const s = cls.scripts.find(x => x.id === student) || cls.scripts[0];
+  student = s.id;
+  $("question").textContent = cls.question;
+  $("undo").disabled = !cls.can_undo;
+  $("list").replaceChildren(...cls.scripts.map(x => {
+    const id = `student-${x.id}`;
+    const b = el("button", {id, onclick: () => run(() => { student = x.id; pending = null; }, id)}, el("span", {}, x.name), el("span"));
+    b.setAttribute("aria-current", x.id === student);
+    return el("li", {}, b);
+  }));
+  highlight();
+  $("name").textContent = s.name;
+  $("essay").replaceChildren(...s.parts.map(p => p.kind ? el("mark", {className: p.kind}, p.text) : p.text));
+  $("rows").replaceChildren(...cls.criteria.map(c => {
+    const now = s.marks[c.id], editing = pending && pending.criterion === c.id, at = editing ? pending.mark : now;
+    const step = (id, label, to, text) => {
+      const b = el("button", {id, disabled: to < 0 || to > c.max, onclick: async () => {
+        await run(async () => {
+          if (to === now) { pending = null; return; }
+          const p = await api("preview", {script: s.id, criterion: c.id, mark: to});
+          if (p.version !== cls.version) throw new Error("This page is out of date.");
+          pending = {criterion: c.id, mark: to, ...p, look: p.options[0].id};
+        }, id, "title");
+        if (pending) $("title").scrollIntoView({block: "nearest"});  // on a phone the options are below the screen
+      }}, text);
+      b.setAttribute("aria-label", label);
+      return b;
+    };
+    return el("div", {className: "row"}, el("h3", {}, c.name),
+      el("div", {className: "step"}, step(`down-${c.id}`, `Lower ${c.name}`, at - 1, "−"), el("span", {className: "num"}, editing ? `${now} → ${at}` : `${now} / ${c.max}`), step(`up-${c.id}`, `Raise ${c.name}`, at + 1, "+")),
+      el("p", {className: "soft"}, `Rubric: ${c.rubric}.`), el("p", {className: "soft"}, `Your standard: ${c.standard}`),
+      ...(s.approved.includes(c.id) ? [el("p", {}, el("span", {className: "tag good"}, "Approved by you"))] : []));
+  }));
+  $("panel").replaceChildren(...(pending ? options(s) : [el("h2", {id: "title", tabIndex: -1}, "Change a mark"), el("p", {className: "soft"}, "Use + or − on any criterion. Before anything is saved, you'll see what your correction could mean and who else it affects.")]));
+}
+// Mark the students that the option being looked at would change.
+function highlight() {
+  const option = pending?.options.find(o => o.id === pending.look);
+  const moved = new Set(option?.changes.map(c => c.script));
+  for (const x of cls.scripts) {
+    const b = $(`student-${x.id}`), on = moved.has(x.id);
+    b.classList.toggle("moved", on);
+    b.lastChild.textContent = (on ? "changes · " : "") + total(x);
+  }
+}
+function options(s) {
+  const c = cls.criteria.find(x => x.id === pending.criterion);
+  const back = [`up-${c.id}`, `down-${c.id}`];
+  const unexplained = pending.options.every(o => o.id === "only-this");
+  const list = items => el("ul", {}, ...items.map(t => el("li", {}, t)));
+  return [el("h2", {id: "title", tabIndex: -1}, `Why is ${s.name}'s ${c.name} a ${pending.mark}?`),
+    el("p", {className: "soft"}, unexplained
+      ? `No single small change to your standard explains this mark. You can still change ${s.name} alone.`
+      : "Pick what you meant. Marks you have already approved never change."),
+    ...pending.options.map(o => {
+      const kids = [el("h3", {}, o.text)];
+      if (o.changes.length) kids.push(el("p", {className: "tag good"}, `Also changes ${o.changes.length} student${o.changes.length > 1 ? "s" : ""}`), list(o.changes.map(x => `${nameOf(x.script)}: ${x.before} → ${x.after}`)));
+      if (o.conflicts.length) kids.push(el("p", {className: "tag warn"}, "Goes against marks you approved"), list(o.conflicts.map(x => `${nameOf(x.script)}: you gave ${x.approved}, this would give ${x.would_be}`)));
+      if (o.unequal?.length) kids.push(el("p", {className: "tag warn"}, "Same amount of evidence, different mark"), list(o.unequal.map(x => `${nameOf(x.script)} would stay on ${x.mark}`)));
+      if (!o.changes.length && !o.conflicts.length && !o.unequal?.length) kids.push(el("p", {className: "soft"}, "Nobody else is affected."));
+      const look = () => { if (pending) { pending.look = o.id; highlight(); } };
+      kids.push(el("button", {className: "main", onfocus: look, onclick: () => run(async () => {
+        cls = await api("apply", {script: s.id, criterion: c.id, mark: pending.mark, option: o.id, version: pending.version}); pending = null;
+      }, ...back)}, o.id === "only-this" ? `Change ${s.name} only` : "Use this standard"));
+      return el("div", {className: "option", onmouseenter: look, onclick: look}, ...kids);
+    }), el("button", {style: "margin-top:12px", onclick: () => run(() => { pending = null; }, ...back)}, "Cancel")];
+}
+// There is no redo, so the second click of a double-click must not undo a second change.
+$("undo").onclick = e => { if (e.detail < 2) run(async () => { cls = await api("undo", {version: cls.version}); pending = null; }, "undo", `student-${student}`); };
+$("reset").onclick = () => run(async () => { cls = await api("reset", {version: cls.version}); pending = null; student = null; }, "reset");
+run(async () => { cls = await api("class"); });
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "question": "How does Shakespeare show that acting in haste causes harm in Romeo and Juliet?",
+  "criteria": {
+    "argument": {"name": "Argument", "rubric": "Develops an informed argument that answers the question", "can_count": ["claim", "link"], "counts": ["claim", "link"], "needs": [1, 2, 3]},
+    "evidence": {"name": "Evidence", "rubric": "Supports ideas with well-chosen evidence from the play", "can_count": ["quote", "paraphrase"], "counts": ["quote"], "needs": [1, 2, 3]},
+    "analysis": {"name": "Analysis", "rubric": "Explains how language and structure create meaning", "can_count": ["effect", "link"], "counts": ["effect"], "needs": [1, 2, 3]}
+  },
+  "approved": {
+    "leo": {"argument": 1, "evidence": 1, "analysis": 0},
+    "ava": {"argument": 2, "evidence": 2, "analysis": 2},
+    "ivy": {"argument": 3, "evidence": 3, "analysis": 2},
+    "sam": {"argument": 1, "evidence": 0, "analysis": 0}
+  },
+  "scripts": [
+    {"id": "mia", "name": "Mia", "text": "<claim>Shakespeare shows that rushing into love leads to disaster.</claim> Juliet worries that their promise is <quote>\"too rash, too unadvised, too sudden\"</quote>. <effect>Repeating \"too\" makes her sound out of breath, as if events are already running ahead of her.</effect> <paraphrase>Even so, the couple marry the very next day, less than a day after they meet.</paraphrase> <link>Her own warning is ignored, so the harm that follows feels avoidable.</link>"},
+    {"id": "leo", "name": "Leo", "text": "<claim>Romeo and Juliet rush and it ends badly.</claim> Friar Lawrence says <quote>\"they stumble that run fast\"</quote>. This is good advice and Romeo should have listened to him because he is older and he knows more about life."},
+    {"id": "noah", "name": "Noah", "text": "<claim>Haste is what turns a quarrel into a tragedy.</claim> <paraphrase>Romeo kills Tybalt moments after Mercutio dies, without stopping to think about what it will cost him.</paraphrase> He then cries <quote>\"O, I am fortune's fool!\"</quote> <effect>Calling himself a fool shows he sees the mistake only once it is too late.</effect>"},
+    {"id": "ava", "name": "Ava", "text": "<claim>Shakespeare warns that love needs patience.</claim> The Friar advises <quote>\"Wisely and slow\"</quote> and adds that <quote>\"they stumble that run fast\"</quote>. <effect>The short, balanced words slow the line down, so it sounds like the advice it gives.</effect> <effect>\"Stumble\" makes haste seem clumsy rather than romantic.</effect> <link>The audience already expects the fall that haste will bring.</link>"},
+    {"id": "zoe", "name": "Zoe", "text": "<claim>The adults are just as hasty as the lovers.</claim> <paraphrase>Lord Capulet moves the wedding to Paris forward a day, which leaves the Friar's plan no time to work.</paraphrase> Juliet has already said the match with Romeo was <quote>\"too sudden\"</quote>, <link>so the play blames the whole city for hurrying, not only two teenagers.</link>"},
+    {"id": "eli", "name": "Eli", "text": "<claim>Romeo makes quick choices all through the play.</claim> <paraphrase>He forgets Rosaline as soon as he sees Juliet at the feast.</paraphrase> <paraphrase>He buys poison the moment he hears she is dead, before he has spoken to the Friar.</paraphrase> <link>Each quick choice does more damage than the last.</link>"},
+    {"id": "ivy", "name": "Ivy", "text": "<claim>Shakespeare ties speed to violence from the start.</claim> The Friar warns that <quote>\"These violent delights have violent ends\"</quote>. <effect>Repeating \"violent\" joins love and death in one breath.</effect> Juliet calls their vow <quote>\"too rash\"</quote>, and Romeo dies with <quote>\"Thus with a kiss I die\"</quote>. <effect>The kiss that began the romance now ends it, so the structure closes like a trap.</effect> <link>Passion without patience destroys itself.</link> <link>That is why the harm feels certain long before the tomb.</link>"},
+    {"id": "sam", "name": "Sam", "text": "<claim>They were too fast.</claim> Romeo and Juliet should have waited and got to know each other. If they had waited then nobody would have died and their families might have become friends in the end."},
+    {"id": "ruby", "name": "Ruby", "text": "<claim>Haste stops people from listening to good advice.</claim> The Friar tells Romeo to go <quote>\"Wisely and slow\"</quote>. <effect>Putting \"wisely\" first makes patience sound like the clever choice.</effect> <link>Romeo hears the words but does not follow them.</link>"},
+    {"id": "omar", "name": "Omar", "text": "<claim>Fate and haste work together in the play.</claim> The Prologue calls them <quote>\"star-cross'd lovers\"</quote>, yet it is their own speed that gives fate its chance. Juliet admits it is <quote>\"too sudden\"</quote>. <effect>Her plain words cut through the poetry around them.</effect>"},
+    {"id": "tess", "name": "Tess", "text": "<claim>Nobody in Verona stops to think.</claim> <paraphrase>Balthasar rides to tell Romeo that Juliet is dead before the Friar's letter can reach him.</paraphrase> <effect>The audience knows the truth, so every hurried step feels painful to watch.</effect>"},
+    {"id": "finn", "name": "Finn", "text": "<claim>Love at first sight is a kind of haste.</claim> Juliet says <quote>\"My only love sprung from my only hate!\"</quote> <effect>Placing \"love\" against \"hate\" shows how quickly her world has flipped.</effect> <effect>The exclamation mark makes it sound like a shock.</effect> <link>She is already in danger before she knows his name.</link>"}
+  ]
+}
